@@ -1,0 +1,212 @@
+<!doctype html>
+<html lang="id"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Remike Affiliate Prompt Studio</title>
+<meta name="description" content="Img2Prompt, Motion Control, Influencer Character, Frame Extractor — lokal di browser.">
+<style>
+:root{--maroon:#6b1220;--cream:#fff6e5;--ink:#1d1207;--accent:#ffb703;--pink:#ff8fab}
+*{box-sizing:border-box}body{margin:0;font-family:system-ui,sans-serif;background:var(--cream);color:var(--ink)}
+header{background:var(--maroon);color:var(--cream);padding:22px;border-bottom:4px solid var(--ink)}
+h1{margin:0;font-size:clamp(24px,4vw,40px)}header p{margin:6px 0 0;opacity:.92}
+main{max-width:1180px;margin:auto;padding:16px;display:grid;gap:16px}
+.card{background:#fff;border:3px solid var(--ink);box-shadow:6px 6px 0 var(--ink);padding:16px}
+h2{margin:0 0 6px;color:var(--maroon)}h3{margin:16px 0 6px}
+label{display:block;font-weight:700;margin:12px 0 4px}
+input,select,textarea{width:100%;padding:10px;border:2px solid var(--ink);background:var(--cream);font:inherit}
+textarea{min-height:78px}button{background:var(--accent);border:3px solid var(--ink);box-shadow:4px 4px 0 var(--ink);padding:10px 14px;font-weight:800;cursor:pointer;margin:8px 8px 0 0}
+button:active{transform:translate(3px,3px);box-shadow:1px 1px 0 var(--ink)}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:12px}
+.out{white-space:pre-wrap;word-break:break-word;background:#1d1207;color:#ffe9b8;padding:14px;min-height:110px;overflow:auto}
+img,video{max-width:100%;border:3px solid var(--ink);margin-top:10px}.small{font-size:13px;opacity:.85}
+.tabs{display:flex;flex-wrap:wrap;gap:4px}.tabs button[aria-selected=true]{background:var(--maroon);color:var(--cream)}
+.badge{display:inline-block;background:var(--pink);border:2px solid var(--ink);padding:2px 8px;font-weight:800;font-size:12px}
+.frames{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:10px}.frames figure{margin:0}
+footer{padding:20px;text-align:center}
+</style></head><body>
+<header><h1>Remike Affiliate Prompt Studio</h1>
+<p>Reference Engine · Img2Prompt · Motion Control · Influencer Character · Frame Extractor. 100% lokal — gambar &amp; video tidak di-upload ke mana pun.</p></header>
+<main>
+<nav class="tabs" aria-label="Tools">
+<button data-t="img" aria-selected="true">1. Img2Prompt</button>
+<button data-t="motion" aria-selected="false">2. Motion Control</button>
+<button data-t="influencer" aria-selected="false">3. Influencer / Affiliate</button>
+<button data-t="frame" aria-selected="false">4. Frame Extractor</button>
+</nav>
+
+<section class="card" id="tab-img">
+<h2>Reference Engine — gambar jadi prompt <span class="badge">Ultimate Prompt Generator style</span></h2>
+<p class="small">Upload referensi untuk preview. Analisa visual otomatis: upload gambar yang sama ke Gemini/ChatGPT, minta <em>“Analyze his/her facial and body features, and give me a brief description”</em>, lalu tempel hasilnya ke kolom [NOTE]. Tools ini merakit prompt finalnya persis struktur aslinya.</p>
+<label>Gambar referensi</label><input type="file" id="refImg" accept="image/*"><div id="refPrev"></div>
+<div class="grid">
+<div><label>Mode Prompt Generator</label><select id="mode">
+<option value="iphone">iPhone Look — foto natural, street, lifestyle, close-up realistis</option>
+<option value="general">General Img2Prompt — fotografi, poster, editorial, konsep kreatif (teks + JSON)</option></select></div>
+<div><label>Outfit Synthesis</label><select id="outfit">
+<option value="keep">Keep Look — masukkan detail outfit referensi</option>
+<option value="blank">Blank — abaikan outfit, eksplorasi tampilan baru</option></select></div>
+<div><label>Location Vector</label><select id="locMode"><option value="manual">Manual</option><option value="auto">Auto Detect (dari analisa gambar)</option><option value="none">Tidak pakai</option></select></div>
+<div><label>Lokasi manual</label><input id="loc" placeholder="Tokyo street / studio indoor / pasar malam Tangerang"></div>
+<div><label>Hyper-Realism Engine</label><select id="hyper">
+<option value="on">Aktif — close-up portrait, detail wajah/objek, fokus tajam</option>
+<option value="off">Mati — ada motion blur / banyak gerakan</option></select></div>
+<div><label>Aspect ratio</label><select id="ar"><option>9:16</option><option>3:4</option><option>1:1</option><option>16:9</option></select></div>
+</div>
+<label>Subjek utama</label><textarea id="subject" placeholder="mis. wanita Indonesia 20-an memegang botol skincare, senyum natural"></textarea>
+<label>[NOTE] Deskripsi karakter — wajah &amp; badan (hasil analisa Gemini/ChatGPT)</label>
+<textarea id="note" placeholder="mis. oval face, warm brown eyes, straight nose, slim build, medium tan skin"></textarea>
+<label>Detail outfit (untuk Keep Look)</label><input id="outfitDetail" placeholder="hijab krem, kemeja putih oversize, celana cokelat, sneakers putih">
+<label>Context (opsional) — pose, elemen lingkungan, arahan kreatif</label>
+<textarea id="ctx" placeholder="subject looking to the left with confident expression, add neon lighting in the background"></textarea>
+<label>Preset affiliate</label><select id="preset"><option value="">— tanpa preset —</option>
+<option value="produk">Produk di tangan, hook 3 detik pertama</option>
+<option value="hijab">Influencer hijab lifestyle</option>
+<option value="street">Street photography natural</option>
+<option value="closeup">Close-up realistis</option></select>
+<button onclick="genImg()">Generate Prompt</button>
+<button onclick="copyOut('imgOut')">Copy Teks</button>
+<button onclick="copyOut('jsonOut')">Copy JSON</button>
+<button onclick="downloadOut('imgOut','prompt.txt')">Download .txt</button>
+<h3>Output Terminal</h3><div class="out" id="imgOut">Hasil muncul di sini…</div>
+<h3>JSON (mode General)</h3><div class="out" id="jsonOut">—</div>
+<p class="small"><strong>Wajah mirip &amp; konsisten:</strong> wajah jelas, pencahayaan rata, ekspresi netral, tanpa filter. Badan: full body atas–bawah, pose tidak terlalu dinamis, pakaian fit jangan baggy. Setengah badan: 2–3 foto angle berbeda. Full body: 1–2 foto full body + 1 close-up. Masih kurang mirip? Tambahkan kacamata agar karakter mudah dikenali.</p>
+</section>
+
+<section class="card" id="tab-motion" hidden>
+<h2>Motion Control — karakter ikut gerakan video referensi <span class="badge">Omni Flash / Flow</span></h2>
+<p class="small">Siapkan gambar karakter + video referensi gerakan (joged dll), masukkan keduanya ke generator, tempel prompt versi pilihanmu. Frame pembuka ambil di tab 4.</p>
+<div class="grid">
+<div><label>Bahasa</label><select id="mlang"><option value="id">Indonesia</option><option value="en">English</option></select></div>
+<div><label>Versi</label><select id="mver">
+<option value="1">Versi 1 — singkat (hijab)</option>
+<option value="2">Versi 2 — detail presisi (hijab)</option>
+<option value="3" selected>Versi 3 — detail presisi (hijab / no hijab)</option>
+<option value="product">Produk / maskot</option></select></div>
+<div><label>Tag gambar karakter</label><input id="mtag" value="@Gambar1"></div>
+<div><label>Gerakan khusus ditekankan (opsional)</label><input id="mmove" placeholder="joged mengikuti beat, lambaian di akhir"></div>
+</div>
+<button onclick="genMotion()">Generate Prompt Motion</button>
+<button onclick="copyOut('motionOut')">Copy</button>
+<button onclick="downloadOut('motionOut','motion-prompt.txt')">Download .txt</button>
+<h3>Output</h3><div class="out" id="motionOut">Hasil muncul di sini…</div>
+</section>
+
+<section class="card" id="tab-influencer" hidden>
+<h2>Influencer Character + Affiliate Dialogue</h2>
+<p class="small">Bikin karakter influencer konsisten + prompt gambar, lalu prompt video dialog (WHO / WHEN / WHAT / HOW / CAMERA / REACTION) buat affiliate.</p>
+<div class="grid">
+<div><label>Nama karakter</label><input id="cname" placeholder="Rani"></div>
+<div><label>Ciri wajah &amp; badan</label><input id="cface" placeholder="oval face, brown eyes, slim, tan skin"></div>
+<div><label>Rambut / hijab</label><input id="chair" placeholder="hijab krem rapi"></div>
+<div><label>Outfit tetap</label><input id="coutfit" placeholder="kemeja putih, celana cokelat"></div>
+<div><label>Produk affiliate</label><input id="cprod" placeholder="serum wajah botol kaca 30ml"></div>
+<div><label>Lokasi</label><input id="cloc" placeholder="kamar terang dekat jendela pagi"></div>
+<div><label>Durasi video (detik)</label><select id="cdur"><option>8</option><option selected>15</option><option>30</option></select></div>
+<div><label>Suara</label><input id="cvoice" placeholder="suara wanita muda ceria, Bahasa Indonesia santai"></div>
+</div>
+<label>Dialog / hook</label><textarea id="cdialog" placeholder="Kulitku kusam banget kemarin, terus aku coba ini…"></textarea>
+<button onclick="genInfluencer()">Generate Paket Influencer</button>
+<button onclick="copyOut('infOut')">Copy</button>
+<button onclick="downloadOut('infOut','influencer-paket.txt')">Download .txt</button>
+<h3>Output</h3><div class="out" id="infOut">Hasil muncul di sini…</div>
+</section>
+
+<section class="card" id="tab-frame" hidden>
+<h2>Frame Extractor lokal</h2>
+<p class="small">Pengganti situs extract frame eksternal — video diproses di browser kamu sendiri.</p>
+<label>Video referensi</label><input type="file" id="vid" accept="video/*"><div id="vidWrap"></div>
+<div class="grid">
+<div><label>Jumlah frame otomatis</label><input type="number" id="fcount" value="6" min="1" max="30"></div>
+</div>
+<button onclick="grabFrame()">Ambil frame saat ini</button>
+<button onclick="grabMany()">Ambil frame merata</button>
+<div class="frames" id="frameOut"></div>
+</section>
+</main>
+<footer class="small">Remike Dev · jalan offline setelah halaman dimuat · tidak ada tracking</footer>
+<script>
+const $=id=>document.getElementById(id);
+document.querySelectorAll('.tabs button').forEach(b=>b.onclick=()=>{
+ document.querySelectorAll('.tabs button').forEach(x=>x.setAttribute('aria-selected',x===b));
+ ['img','motion','influencer','frame'].forEach(t=>$('tab-'+t).hidden=t!==b.dataset.t)});
+$('refImg').onchange=e=>{const f=e.target.files[0];if(f)$('refPrev').innerHTML='<img alt="referensi" src="'+URL.createObjectURL(f)+'">'};
+function copyOut(id){navigator.clipboard.writeText($(id).textContent)}
+function downloadOut(id,name){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([$(id).textContent],{type:'text/plain'}));a.download=name;a.click()}
+
+function genImg(){
+ const mode=$('mode').value,outfit=$('outfit').value,locMode=$('locMode').value,loc=$('loc').value.trim(),
+ ctx=$('ctx').value.trim(),subj=$('subject').value.trim(),note=$('note').value.trim(),
+ od=$('outfitDetail').value.trim(),hyper=$('hyper').value==='on',ar=$('ar').value,preset=$('preset').value;
+ const presets={produk:'holding the product close to camera, label facing viewer, bright hook framing',
+  hijab:'modest hijab influencer lifestyle look, warm friendly expression',
+  street:'candid street photography, passing people softly blurred',
+  closeup:'tight close-up portrait, catchlight in the eyes'};
+ const style=mode==='iphone'
+  ?'realistic iPhone photo look, natural skin texture with visible pores, true-to-life color, candid smartphone depth of field, no beauty filter'
+  :'editorial photography, deliberate composition, clean color grading, professional lighting';
+ const outfitTxt=outfit==='keep'
+  ?'keep the exact outfit from the reference image'+(od?': '+od:'')+', same colors, patterns and fabric'
+  :'ignore the outfit in the reference image, dress the subject in a fresh outfit that fits the scene';
+ const locTxt=locMode==='manual'&&loc?'location: '+loc:locMode==='auto'?'location auto-detected from the reference image':'';
+ const parts=[subj||'the subject from the reference image',note?'[NOTE] '+note:'',outfitTxt,locTxt,presets[preset]||'',ctx,style,
+  hyper?'hyper-realism: ultra-detailed face and object detail, tack-sharp focus, fine texture visible':'',
+  'aspect ratio '+ar,'consistent face and body proportions across generations',
+  'negative: deformed hands, extra fingers, face change, watermark, on-screen text, cartoon, CGI look'].filter(Boolean);
+ const text=parts.join(', ')+'.';
+ const json=JSON.stringify({mode:mode==='iphone'?'iPhone Look':'General Img2Prompt',subject:subj||'reference subject',
+  character_note:note||null,outfit_synthesis:outfit==='keep'?'Keep Look':'Blank',outfit_detail:outfit==='keep'?(od||null):null,
+  location_vector:locMode==='auto'?'Auto Detect':(loc||null),context:ctx||null,preset:preset||null,
+  hyper_realism_engine:hyper,style,aspect_ratio:ar,
+  negative_prompt:'deformed hands, extra fingers, face change, watermark, text, cartoon'},null,2);
+ $('imgOut').textContent=text;
+ $('jsonOut').textContent=mode==='general'?json:'JSON hanya di mode General Img2Prompt.';
+}
+
+function genMotion(){
+ const id=$('mlang').value==='id',ver=$('mver').value,move=$('mmove').value.trim();
+ let tag=$('mtag').value.trim()||(id?'@Gambar1':'@Image1');
+ let p='';
+ if(id){
+  if(ver==='1')p=`Animasikan karakter pada ${tag} dengan gerakan dan angle kamera yang sama persis dengan video referensi. Pertahankan latar belakang serta seluruh detail pakaian (hijab, baju, dan celana) sesuai ${tag} tanpa perubahan apa pun.`;
+  else if(ver==='2')p=`Animasikan karakter pada ${tag} dengan meniru gerakan, gestur, ekspresi, tempo, framing, sudut, dan pergerakan kamera dari video referensi secara presisi. Pertahankan identitas karakter, latar belakang, pencahayaan, serta seluruh detail pakaian dari ${tag} — termasuk hijab, atasan, bawahan, alas kaki, warna, motif, dan tekstur — tanpa perubahan. Pastikan hasil stabil, natural, konsisten di setiap frame, tanpa deformasi, flicker, perubahan wajah, pakaian, atau latar belakang.`;
+  else if(ver==='3')p=`Animasikan karakter pada ${tag} dengan meniru gerakan, gestur, ekspresi, tempo, framing, sudut, dan pergerakan kamera dari video referensi secara presisi. Pertahankan identitas karakter, latar belakang, pencahayaan, serta seluruh detail penampilan dan pakaian pada ${tag} — termasuk gaya rambut atau penutup kepala, atasan, bawahan, alas kaki, aksesori, warna, motif, dan tekstur — tanpa perubahan. Pastikan hasil stabil, natural, dan konsisten di setiap frame, tanpa deformasi, flicker, atau perubahan pada wajah, tubuh, pakaian, rambut, maupun latar belakang.`;
+  else p=`Animasikan produk/maskot pada ${tag} mengikuti gerakan, tempo, framing, dan pergerakan kamera video referensi secara presisi. Kunci bentuk produk, label, warna, dan kemasan dari ${tag} tanpa perubahan, latar dan pencahayaan tetap, hasil stabil tanpa deformasi atau flicker.`;
+ }else{
+  if(ver==='1')p=`Animate the character in ${tag} to match the exact movement and camera angle of the reference video. Strictly maintain the original background and complete outfit (hijab, shirt, and pants) from ${tag} without any alterations.`;
+  else if(ver==='2')p=`Animate the character in ${tag} by precisely replicating the movements, gestures, expressions, pacing, framing, camera angles, and camera motion from the reference video. Preserve the character's identity, background, lighting, and every clothing detail from ${tag} — including the hijab, top, bottoms, footwear, colors, patterns, and textures — without any changes. Ensure the result remains stable, natural, and consistent across every frame, with no deformation, flickering, or changes to the face, clothing, or background.`;
+  else if(ver==='3')p=`Animate the character in ${tag} by precisely replicating the movements, gestures, expressions, pacing, framing, camera angles, and camera motion from the reference video. Preserve the character's identity, background, lighting, and all appearance and clothing details from ${tag} — including the hairstyle or head covering, top, bottoms, footwear, accessories, colors, patterns, and textures — without any changes. Ensure the result remains stable, natural, and consistent across every frame, with no deformation, flickering, or changes to the face, body, clothing, hair, or background.`;
+  else p=`Animate the product/mascot in ${tag} precisely matching the reference video's movement, pacing, framing and camera motion. Lock the product shape, label, colors and packaging from ${tag} unchanged, keep background and lighting, stable result with no deformation or flickering.`;
+ }
+ if(move)p+=(id?' Tekankan gerakan: ':' Emphasize: ')+move+'.';
+ $('motionOut').textContent=p;
+}
+
+function genInfluencer(){
+ const n=$('cname').value.trim()||'Karakter',face=$('cface').value.trim(),hair=$('chair').value.trim(),
+ outfit=$('coutfit').value.trim(),prod=$('cprod').value.trim(),loc=$('cloc').value.trim(),
+ dur=$('cdur').value,voice=$('cvoice').value.trim(),dialog=$('cdialog').value.trim();
+ const identity=[face,hair,outfit].filter(Boolean).join(', ');
+ $('infOut').textContent=
+`=== PROMPT GAMBAR KARAKTER (konsisten) ===
+${n}, ${identity||'influencer Indonesia'}, ${loc||'indoor terang'}, memegang ${prod||'produk'}, realistis iPhone look, wajah konsisten, aspect ratio 9:16, tanpa teks/watermark.
+
+=== PROMPT VIDEO DIALOG ${dur} DETIK (Veo/Flow) ===
+WHO: ${n} (${identity||'karakter tetap'}), suara: ${voice||'natural Bahasa Indonesia'}.
+WHEN: 0-2s hook menatap kamera sambil angkat ${prod||'produk'}; 2-${Math.max(3,dur-3)}s bicara; ${Math.max(3,dur-3)}-${dur}s senyum + tunjuk produk.
+WHAT: "${dialog||'isi dialog di sini'}"
+HOW: santai, percaya diri, jeda natural, lip-sync hanya saat ${n} bicara.
+CAMERA: medium close-up 9:16, slow push-in, satu gerakan kamera.
+REACTION: ekspresi berubah dari penasaran jadi puas.
+CONTINUITY: wajah, outfit, produk, latar sama persis tiap frame.
+AUDIO: dialog + ambience ruangan saja. (no subtitles, no on-screen text)`;
+}
+
+let videoEl;
+$('vid').onchange=e=>{const f=e.target.files[0];if(!f)return;$('vidWrap').innerHTML='';videoEl=document.createElement('video');videoEl.controls=true;videoEl.src=URL.createObjectURL(f);$('vidWrap').appendChild(videoEl)};
+function frameURL(){const c=document.createElement('canvas');c.width=videoEl.videoWidth;c.height=videoEl.videoHeight;c.getContext('2d').drawImage(videoEl,0,0);return c.toDataURL('image/png')}
+function addFrame(label){const url=frameURL();const fig=document.createElement('figure');
+ fig.innerHTML='<img alt="frame" src="'+url+'"><figcaption class="small">'+label+'</figcaption><a download="frame-'+label+'.png" href="'+url+'"><button>Download PNG</button></a>';
+ $('frameOut').appendChild(fig)}
+function grabFrame(){if(!videoEl)return alert('Pilih video dulu');addFrame(videoEl.currentTime.toFixed(1)+'s')}
+async function grabMany(){if(!videoEl||!videoEl.duration)return alert('Pilih video dulu');
+ const n=Math.min(30,Math.max(1,+$('fcount').value||6));$('frameOut').innerHTML='';
+ for(let i=0;i<n;i++){const t=videoEl.duration*(n===1?0:i/(n-1));await new Promise(r=>{videoEl.onseeked=r;videoEl.currentTime=t});addFrame(t.toFixed(1)+'s')}}
+</script></body></html>
